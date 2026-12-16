@@ -1,0 +1,11 @@
+models/
+output/
+input/
+*.safetensors
+*.pth
+*.ckpt
+*.mp4
+*.webp
+*.png
+.DS_Store
+__pycache__/
