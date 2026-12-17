@@ -162,8 +162,13 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
 
         req_lines = [f"GET {target_path} HTTP/1.1"]
         for k, v in self.headers.items():
-            if k.lower() == "host":
+            kl = k.lower()
+            if kl == "host":
                 req_lines.append(f"Host: {COMFY_HOST}:{COMFY_PORT}")
+            elif kl == "origin":
+                req_lines.append(f"Origin: http://{COMFY_HOST}:{COMFY_PORT}")
+            elif kl == "referer":
+                req_lines.append(f"Referer: http://{COMFY_HOST}:{COMFY_PORT}/")
             else:
                 req_lines.append(f"{k}: {v}")
         raw_handshake = ("\r\n".join(req_lines) + "\r\n\r\n").encode("utf-8")
@@ -206,9 +211,11 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
 
         headers = {}
         for k, v in self.headers.items():
-            if k.lower() not in ("host", "connection", "transfer-encoding", "accept-encoding"):
+            if k.lower() not in ("host", "origin", "referer", "connection", "transfer-encoding", "accept-encoding"):
                 headers[k] = v
         headers["Host"] = f"{COMFY_HOST}:{COMFY_PORT}"
+        headers["Origin"] = f"http://{COMFY_HOST}:{COMFY_PORT}"
+        headers["Referer"] = f"http://{COMFY_HOST}:{COMFY_PORT}/"
 
         req = urllib.request.Request(url, data=body, headers=headers, method=method)
         try:

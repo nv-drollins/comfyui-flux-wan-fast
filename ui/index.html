@@ -1062,7 +1062,11 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ prompt: graph, client_id: clientId })
         });
-        const data = await res.json();
+        const rawText = await res.text();
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${rawText || res.statusText}`);
+        }
+        const data = JSON.parse(rawText);
         activePromptId = data.prompt_id;
       } catch (err) {
         stopTimer(false);
