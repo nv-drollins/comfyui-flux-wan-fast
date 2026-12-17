@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NVIDIA FLUX.1 → Wan 2.1 Video Generation Studio</title>
+  <style>
+    :root {
+      --bg-base: #0b0e13;
+      --bg-panel: #131820;
+      --bg-panel-alt: #181f2a;
+      --bg-input: #0e1218;
+      --border: #263040;
+      --border-active: #76b900;
+      --text-main: #f0f4f8;
+      --text-muted: #8b98a9;
+      --accent: #76b900;
+      --accent-dim: rgba(118, 185, 0, 0.14);
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header & Live Hardware Bar */
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #000;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      padding: 4px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .telemetry-bar {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .telemetry-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .telemetry-pill strong {
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Main Two-Column Studio Workspace */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(380px, 460px) 1fr;
+      gap: 20px;
+      padding: 20px 24px;
+      max-width: 1720px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    /* Form Controls */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    select,
+    textarea,
+    input[type="number"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 11px 13px;
+      transition: border-color 0.15s ease;
+    }
+
+    select:focus,
+    textarea:focus,
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--border-active);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 110px;
+      line-height: 1.5;
+    }
+
+    /* Preset Chips */
+    .preset-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-chip {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+
+    /* Seed & Options Row */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .checkbox-label input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Action Buttons */
+    .action-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-stop {
+      background: transparent;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 13px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .btn-stop:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Right Column: Pipeline Progress & Output Assets */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Pipeline Tracker Card */
+    .pipeline-tracker {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tracker-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .active-node-badge {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage-tag {
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+    }
+
+    .timers {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+
+    .timers span strong {
+      color: var(--text-main);
+    }
+
+    /* 5-Stage Visual Stepper */
+    .stages-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 768px) {
+      .stages-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-step {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stage-step.active {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .stage-step.done {
+      border-color: #2f4f1d;
+      background: rgba(118, 185, 0, 0.06);
+    }
+
+    .stage-step-num {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .stage-step.active .stage-step-num,
+    .stage-step.done .stage-step-num {
+      color: var(--accent);
+    }
+
+    .stage-step-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    /* Sampler Step Progress Bar */
+    .progress-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    /* Generated Assets Grid */
+    .assets-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      flex: 1;
+    }
+
+    @media (max-width: 1200px) {
+      .assets-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .asset-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .asset-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .asset-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .asset-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .asset-viewport {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .asset-viewport img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .asset-placeholder {
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .asset-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .download-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .download-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Recent History Strip */
+    .history-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-strip {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .history-thumb {
+      width: 140px;
+      flex-shrink: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .history-thumb:hover {
+      border-color: var(--accent);
+    }
+
+    .history-thumb img {
+      width: 100%;
+      height: 78px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .history-thumb-caption {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 4px 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar with Live Hardware Telemetry -->
+  <header>
+    <div class="brand">
+      <span class="brand-badge">NVIDIA</span>
+      <h1>FLUX.1 → Wan 2.1 Video Generation Studio</h1>
+    </div>
+    <div class="telemetry-bar">
+      <div class="telemetry-pill">
+        <span class="status-dot" id="connDot"></span>
+        <span id="hostInfo">Connecting...</span>
+      </div>
+      <div class="telemetry-pill">
+        GPU: <strong id="gpuUtil">--%</strong> (<span id="gpuTemp">--°C</span>)
+      </div>
+      <div class="telemetry-pill">
+        Memory: <strong id="memUsage">-- / -- GiB</strong>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main>
+    <!-- LEFT COLUMN: Template & Prompt Controls -->
+    <section class="panel">
+      <div class="section-header">
+        <span class="section-title">Pipeline Configuration</span>
+        <span class="field-hint" id="templateSpecs">832×480 • 81 frames • 4-step LightX2V</span>
+      </div>
+
+      <!-- 1. Dropdown Selector for ComfyUI Template -->
+      <div class="field-group">
+        <div class="field-label-row">
+          <label for="templateSelect">ComfyUI Pipeline Template</label>
+        </div>
+        <select id="templateSelect"></select>
+      </div>
+
+      <!-- Quick Scene Presets -->
+      <div class="field-group">
+        <div class="field-label-row">
+          <span class="field-hint">Quick Scene Presets:</span>
+        </div>
+        <div class="preset-row">
+          <button type="button" class="preset-chip" data-preset="lighthouse">Coastal Lighthouse</button>
+          <button type="button" class="preset-chip" data-preset="cyberpunk">Neon Rain Street</button>
+          <button type="button" class="preset-chip" data-preset="alps">Alpine Steam Train</button>
+          <button type="button" class="preset-chip" data-preset="coffee">Cozy Morning Cafe</button>
+        </div>
+      </div>
+
+      <!-- 2. Stage 1 Prompt Box: Keyframe Image Prompt -->
+      <div class="field-group">
+        <div class="field-label-row">
+          <label for="imagePrompt">Stage 1: Keyframe Image Prompt (FLUX.1-dev)</label>
+          <span class="field-hint">Node 104 • Visual composition & style</span>
+        </div>
+        <textarea id="imagePrompt" placeholder="Describe the starting still image in detail (subject, lighting, camera angle, atmosphere)..."></textarea>
+      </div>
+
+      <!-- 3. Stage 2 Prompt Box: Video Motion & Camera Prompt -->
+      <div class="field-group">
+        <div class="field-label-row">
+          <label for="videoPrompt">Stage 2: Video Motion & Camera Prompt (Wan 2.1 I2V)</label>
+          <span class="field-hint">Node 205 • Subject movement & camera action</span>
+        </div>
+        <textarea id="videoPrompt" placeholder="Describe how the scene animates (gentle waves, camera pan, wind in hair, shifting light)..."></textarea>
+      </div>
+
+      <!-- Seed Control -->
+      <div class="options-grid">
+        <div class="field-group">
+          <label for="seedInput">Generation Seed</label>
+          <input type="number" id="seedInput" value="42" />
+        </div>
+        <label class="checkbox-label">
+          <input type="checkbox" id="randomSeedCheck" checked />
+          Randomize seed each run
+        </label>
+      </div>
+
+      <!-- Generate / Stop Buttons -->
+      <div class="action-row">
+        <button type="button" class="btn-primary" id="generateBtn">Generate Keyframe & Video</button>
+        <button type="button" class="btn-stop" id="stopBtn" disabled>Stop</button>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Live Workflow Status & Generated Assets -->
+    <div class="right-col">
+
+      <!-- Live Workflow Status & Timers -->
+      <section class="pipeline-tracker">
+        <div class="tracker-top">
+          <div class="active-node-badge">
+            <span class="stage-tag" id="statusBadge">IDLE</span>
+            <span id="statusText">Ready to generate</span>
+          </div>
+          <div class="timers">
+            <span>Stage 1 (FLUX): <strong id="fluxTime">--</strong></span>
+            <span>Stage 2 (Wan Video): <strong id="wanTime">--</strong></span>
+            <span>Total Elapsed: <strong id="totalTime">0.0s</strong></span>
+          </div>
+        </div>
+
+        <!-- 5-Step Pipeline Visual Indicator -->
+        <div class="stages-grid">
+          <div class="stage-step" id="stage-flux-load">
+            <span class="stage-step-num"><span>Step 1</span><span id="time-stage1"></span></span>
+            <span class="stage-step-name">Load & Encode FLUX</span>
+          </div>
+          <div class="stage-step" id="stage-flux-sample">
+            <span class="stage-step-num"><span>Step 2</span><span id="time-stage2"></span></span>
+            <span class="stage-step-name">Sample Keyframe (20 st)</span>
+          </div>
+          <div class="stage-step" id="stage-wan-load">
+            <span class="stage-step-num"><span>Step 3</span><span id="time-stage3"></span></span>
+            <span class="stage-step-name">Load Wan 14B + Vision</span>
+          </div>
+          <div class="stage-step" id="stage-wan-sample">
+            <span class="stage-step-num"><span>Step 4</span><span id="time-stage4"></span></span>
+            <span class="stage-step-name">Sample Video (4 st FP8)</span>
+          </div>
+          <div class="stage-step" id="stage-wan-decode">
+            <span class="stage-step-num"><span>Step 5</span><span id="time-stage5"></span></span>
+            <span class="stage-step-name">VAE Decode & Save WebP</span>
+          </div>
+        </div>
+
+        <!-- Active Sampler Step Progress Bar -->
+        <div class="progress-bar-wrap">
+          <div class="progress-meta">
+            <span id="stepLabel">Sampler Progress</span>
+            <span id="stepCounter">0 / 0 steps</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="stepProgressFill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Side-by-Side Generated Assets -->
+      <section class="assets-grid">
+        <!-- Asset 1: Stage 1 FLUX Still Keyframe -->
+        <div class="asset-card">
+          <div class="asset-card-header">
+            <span class="asset-title">1. Generated Keyframe Still (FLUX.1-dev)</span>
+            <span class="asset-meta" id="imageAssetMeta">Waiting for run...</span>
+          </div>
+          <div class="asset-viewport" id="imageViewport">
+            <div class="asset-placeholder">
+              Stage 1 keyframe PNG will appear here as soon as FLUX finishes (~20s), while Stage 2 animates it.
+            </div>
+          </div>
+          <div class="asset-actions">
+            <span id="imageFilename">--</span>
+            <a class="download-link" id="imageDownload" href="#" download style="display:none;">Download PNG</a>
+          </div>
+        </div>
+
+        <!-- Asset 2: Stage 2 Wan 2.1 Animated Video -->
+        <div class="asset-card">
+          <div class="asset-card-header">
+            <span class="asset-title">2. Generated Animated Video (Wan 2.1 I2V)</span>
+            <span class="asset-meta" id="videoAssetMeta">Waiting for run...</span>
+          </div>
+          <div class="asset-viewport" id="videoViewport">
+            <div class="asset-placeholder">
+              Stage 2 animated WebP video (81 frames @ 16fps) will play here automatically upon completion.
+            </div>
+          </div>
+          <div class="asset-actions">
+            <span id="videoFilename">--</span>
+            <a class="download-link" id="videoDownload" href="#" download style="display:none;">Download Animated WebP</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recent Outputs Strip -->
+      <section class="history-panel">
+        <div class="section-header" style="border-bottom:none; padding-bottom:0;">
+          <span class="section-title">Recent Generations on This Machine</span>
+          <span class="field-hint">Click any item to view</span>
+        </div>
+        <div class="history-strip" id="historyStrip"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const PRESETS = {
+      lighthouse: {
+        image: "A serene lighthouse on a rocky coast at sunset, dramatic golden hour clouds, crashing ocean spray, photorealistic, 35mm cinematic lens",
+        video: "The scene comes to life with gentle ocean waves rolling against the rocks, golden clouds drifting across the sky, and warm beacon light rotating, cinematic"
+      },
+      cyberpunk: {
+        image: "A rain-slicked neon alleyway in futuristic Tokyo at night, glowing holographic signs reflecting in puddles, steam rising from a street vent, cinematic photorealistic",
+        video: "Raindrops fall steadily splashing into neon puddles, steam billows gently upward through the glowing light, slow cinematic camera push forward"
+      },
+      alps: {
+        image: "A vintage red steam locomotive crossing a high stone viaduct bridge in the snow-covered Swiss Alps, crisp morning sunlight, dramatic mountain peaks, photorealistic",
+        video: "White steam puffs billow upward from the locomotive chimney into the crisp mountain air as the train glides across the bridge, gentle camera pan"
+      },
+      coffee: {
+        image: "A warm ceramic mug of freshly poured latte on a rustic wooden cafe table by a rain-streaked window, soft morning bokeh lights, photorealistic",
+        video: "Delicate wisps of hot steam curl and rise softly from the coffee mug while raindrops trickle down the window glass in the background"
+      }
+    };
+
+    const NODE_MAP = {
+      "101": { stage: "stage-flux-load", label: "Loading FLUX.1-dev Diffusion Model" },
+      "102": { stage: "stage-flux-load", label: "Loading T5-XXL & CLIP-L Text Encoders" },
+      "103": { stage: "stage-flux-load", label: "Loading FLUX VAE" },
+      "104": { stage: "stage-flux-load", label: "Encoding Keyframe Image Prompt" },
+      "105": { stage: "stage-flux-load", label: "Applying FLUX Guidance" },
+      "106": { stage: "stage-flux-load", label: "Configuring FLUX Model Sampling" },
+      "107": { stage: "stage-flux-load", label: "Preparing Basic Guider" },
+      "108": { stage: "stage-flux-load", label: "Initializing Random Noise" },
+      "109": { stage: "stage-flux-load", label: "Selecting Euler Sampler" },
+      "110": { stage: "stage-flux-load", label: "Computing Sigma Schedule (20 steps)" },
+      "111": { stage: "stage-flux-load", label: "Allocating Empty Latent Image" },
+      "112": { stage: "stage-flux-sample", label: "Sampling Keyframe Still (FLUX.1-dev)" },
+      "113": { stage: "stage-flux-sample", label: "Decoding Keyframe Latent (FLUX VAE)" },
+      "114": { stage: "stage-flux-sample", label: "Saving Keyframe Still PNG" },
+      "201": { stage: "stage-wan-load", label: "Loading Wan 2.1 I2V 14B (FP8 Fast)" },
+      "213": { stage: "stage-wan-load", label: "Applying LightX2V 4-Step Distillation LoRA" },
+      "202": { stage: "stage-wan-load", label: "Loading UMT5-XXL Text Encoder" },
+      "203": { stage: "stage-wan-load", label: "Loading Wan 2.1 Video VAE" },
+      "204": { stage: "stage-wan-load", label: "Loading CLIP Vision Encoder" },
+      "205": { stage: "stage-wan-load", label: "Encoding Video Motion Prompt" },
+      "206": { stage: "stage-wan-load", label: "Encoding Negative Prompt" },
+      "207": { stage: "stage-wan-load", label: "Encoding Start Keyframe via CLIP Vision" },
+      "208": { stage: "stage-wan-load", label: "Building 81-Frame Video Latent Conditioning" },
+      "209": { stage: "stage-wan-load", label: "Configuring SD3 Shift (5.0)" },
+      "210": { stage: "stage-wan-sample", label: "Sampling 81-Frame Video (Wan 2.1 4-Step)" },
+      "211": { stage: "stage-wan-decode", label: "Decoding 81 Video Frames (Wan 3D VAE)" },
+      "212": { stage: "stage-wan-decode", label: "Encoding & Saving Animated WebP" }
+    };
+
+    const STAGE_ORDER = [
+      "stage-flux-load",
+      "stage-flux-sample",
+      "stage-wan-load",
+      "stage-wan-sample",
+      "stage-wan-decode"
+    ];
+
+    let templates = [];
+    let selectedTemplate = null;
+    let clientId = "studio_" + Math.random().toString(36).substring(2, 10);
+    let ws = null;
+    let activePromptId = null;
+    let runStartTime = null;
+    let fluxDoneTime = null;
+    let timerInterval = null;
+
+    const templateSelect = document.getElementById("templateSelect");
+    const templateSpecs = document.getElementById("templateSpecs");
+    const imagePromptEl = document.getElementById("imagePrompt");
+    const videoPromptEl = document.getElementById("videoPrompt");
+    const seedInput = document.getElementById("seedInput");
+    const randomSeedCheck = document.getElementById("randomSeedCheck");
+    const generateBtn = document.getElementById("generateBtn");
+    const stopBtn = document.getElementById("stopBtn");
+
+    const statusBadge = document.getElementById("statusBadge");
+    const statusText = document.getElementById("statusText");
+    const fluxTimeEl = document.getElementById("fluxTime");
+    const wanTimeEl = document.getElementById("wanTime");
+    const totalTimeEl = document.getElementById("totalTime");
+    const stepLabel = document.getElementById("stepLabel");
+    const stepCounter = document.getElementById("stepCounter");
+    const stepProgressFill = document.getElementById("stepProgressFill");
+
+    function setStageVisual(activeStageId, markAllDone = false) {
+      const activeIdx = STAGE_ORDER.indexOf(activeStageId);
+      STAGE_ORDER.forEach((id, idx) => {
+        const el = document.getElementById(id);
+        el.classList.remove("active", "done");
+        if (markAllDone || (activeIdx > -1 && idx < activeIdx)) {
+          el.classList.add("done");
+        } else if (idx === activeIdx) {
+          el.classList.add("active");
+        }
+      });
+    }
+
+    function startTimer() {
+      runStartTime = performance.now();
+      fluxDoneTime = null;
+      fluxTimeEl.textContent = "--";
+      wanTimeEl.textContent = "--";
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!runStartTime) return;
+        const now = performance.now();
+        const totalSec = ((now - runStartTime) / 1000).toFixed(1);
+        totalTimeEl.textContent = totalSec + "s";
+        if (!fluxDoneTime) {
+          fluxTimeEl.textContent = totalSec + "s";
+        } else {
+          const wanSec = ((now - fluxDoneTime) / 1000).toFixed(1);
+          wanTimeEl.textContent = wanSec + "s";
+        }
+      }, 100);
+    }
+
+    function stopTimer(completed = false) {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      if (completed && runStartTime && fluxDoneTime) {
+        wanTimeEl.textContent = ((performance.now() - fluxDoneTime) / 1000).toFixed(1) + "s";
+      }
+    }
+
+    function showImageAsset(filename, subfolder = "", type = "output", metaText = "") {
+      const url = `/comfy/view?filename=${encodeURIComponent(filename)}&subfolder=${encodeURIComponent(subfolder)}&type=${encodeURIComponent(type)}&t=${Date.now()}`;
+      const viewport = document.getElementById("imageViewport");
+      viewport.innerHTML = `<img src="${url}" alt="Generated Keyframe" />`;
+      document.getElementById("imageFilename").textContent = filename;
+      if (metaText) document.getElementById("imageAssetMeta").textContent = metaText;
+      const dl = document.getElementById("imageDownload");
+      dl.href = url;
+      dl.download = filename;
+      dl.style.display = "inline";
+    }
+
+    function showVideoAsset(filename, subfolder = "", type = "output", metaText = "") {
+      const url = `/comfy/view?filename=${encodeURIComponent(filename)}&subfolder=${encodeURIComponent(subfolder)}&type=${encodeURIComponent(type)}&t=${Date.now()}`;
+      const viewport = document.getElementById("videoViewport");
+      viewport.innerHTML = `<img src="${url}" alt="Generated Animated WebP" />`;
+      document.getElementById("videoFilename").textContent = filename;
+      if (metaText) document.getElementById("videoAssetMeta").textContent = metaText;
+      const dl = document.getElementById("videoDownload");
+      dl.href = url;
+      dl.download = filename;
+      dl.style.display = "inline";
+    }
+
+    async function loadTemplates() {
+      const res = await fetch("/api/templates");
+      const data = await res.json();
+      templates = data.templates || [];
+      templateSelect.innerHTML = "";
+      templates.forEach((t, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = t.name;
+        templateSelect.appendChild(opt);
+      });
+      if (templates.length > 0) {
+        selectTemplate(0, true);
+      }
+    }
+
+    function selectTemplate(idx, populatePrompts = false) {
+      selectedTemplate = templates[idx];
+      if (!selectedTemplate) return;
+      templateSpecs.textContent = `${selectedTemplate.width}×${selectedTemplate.height} • ${selectedTemplate.frames} frames • ${selectedTemplate.wan_steps}-step LightX2V`;
+      if (populatePrompts) {
+        imagePromptEl.value = selectedTemplate.default_image_prompt;
+        videoPromptEl.value = selectedTemplate.default_video_prompt;
+      }
+    }
+
+    templateSelect.addEventListener("change", (e) => {
+      selectTemplate(parseInt(e.target.value, 10), false);
+    });
+
+    document.querySelectorAll(".preset-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (p) {
+          imagePromptEl.value = p.image;
+          videoPromptEl.value = p.video;
+        }
+      });
+    });
+
+    function connectWebSocket() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(`${proto}//${location.host}/comfy/ws?clientId=${encodeURIComponent(clientId)}`);
+
+      ws.onopen = () => {
+        document.getElementById("connDot").style.background = "var(--accent)";
+      };
+
+      ws.onclose = () => {
+        document.getElementById("connDot").style.background = "var(--danger)";
+        setTimeout(connectWebSocket, 2500);
+      };
+
+      ws.onmessage = async (ev) => {
+        if (typeof ev.data !== "string") return;
+        let msg;
+        try {
+          msg = JSON.parse(ev.data);
+        } catch {
+          return;
+        }
+
+        const { type, data } = msg;
+        if (!data) return;
+
+        if (type === "execution_start") {
+          statusBadge.textContent = "RUNNING";
+          statusText.textContent = "Starting pipeline execution...";
+          stepProgressFill.style.width = "0%";
+        } else if (type === "executing") {
+          const nodeId = data.node;
+          if (nodeId === null) {
+            // Entire prompt finished
+            stopTimer(true);
+            setStageVisual(null, true);
+            statusBadge.textContent = "COMPLETE";
+            statusText.textContent = "Keyframe & Animated Video complete";
+            stepProgressFill.style.width = "100%";
+            generateBtn.disabled = false;
+            stopBtn.disabled = true;
+            await refreshHistory();
+          } else {
+            const info = NODE_MAP[String(nodeId)] || { stage: "stage-wan-load", label: `Executing Node ${nodeId}` };
+            setStageVisual(info.stage, false);
+            statusBadge.textContent = info.stage.startsWith("stage-flux") ? "STAGE 1 • FLUX" : "STAGE 2 • WAN I2V";
+            statusText.textContent = info.label;
+            stepLabel.textContent = info.label;
+          }
+        } else if (type === "progress") {
+          const val = data.value || 0;
+          const max = data.max || 1;
+          const pct = Math.min(100, Math.round((val / max) * 100));
+          stepCounter.textContent = `${val} / ${max} steps (${pct}%)`;
+          stepProgressFill.style.width = `${pct}%`;
+        } else if (type === "executed") {
+          const nodeId = String(data.node);
+          const out = data.output || {};
+          if (nodeId === "114" && out.images && out.images[0]) {
+            fluxDoneTime = performance.now();
+            const fluxSec = runStartTime ? ((fluxDoneTime - runStartTime) / 1000).toFixed(1) + "s" : "Done";
+            fluxTimeEl.textContent = fluxSec;
+            const img = out.images[0];
+            showImageAsset(img.filename, img.subfolder, img.type, `Completed in ${fluxSec}`);
+          } else if (nodeId === "212" && out.images && out.images[0]) {
+            const vid = out.images[0];
+            const wanSec = fluxDoneTime ? ((performance.now() - fluxDoneTime) / 1000).toFixed(1) + "s" : "Done";
+            showVideoAsset(vid.filename, vid.subfolder, vid.type, `Completed in ${wanSec}`);
+          }
+        }
+      };
+    }
+
+    async function queueGeneration() {
+      if (!selectedTemplate) return;
+      const graph = JSON.parse(JSON.stringify(selectedTemplate.graph));
+
+      const imgPrompt = imagePromptEl.value.trim();
+      const vidPrompt = videoPromptEl.value.trim();
+      if (!imgPrompt || !vidPrompt) {
+        alert("Please enter both a Keyframe Image Prompt and a Video Motion Prompt.");
+        return;
+      }
+
+      if (randomSeedCheck.checked) {
+        seedInput.value = Math.floor(Math.random() * 900000000) + 100000;
+      }
+      const seed = parseInt(seedInput.value, 10) || 42;
+
+      // Inject Stage 1 & Stage 2 prompts + seeds
+      if (graph["104"] && graph["104"].inputs) graph["104"].inputs.text = imgPrompt;
+      if (graph["205"] && graph["205"].inputs) graph["205"].inputs.text = vidPrompt;
+      if (graph["108"] && graph["108"].inputs) graph["108"].inputs.noise_seed = seed;
+      if (graph["210"] && graph["210"].inputs) graph["210"].inputs.seed = seed;
+
+      generateBtn.disabled = true;
+      stopBtn.disabled = false;
+      statusBadge.textContent = "QUEUED";
+      statusText.textContent = "Submitting workflow to ComfyUI...";
+      setStageVisual("stage-flux-load", false);
+      startTimer();
+
+      try {
+        const res = await fetch("/comfy/prompt", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: graph, client_id: clientId })
+        });
+        const data = await res.json();
+        activePromptId = data.prompt_id;
+      } catch (err) {
+        stopTimer(false);
+        statusBadge.textContent = "ERROR";
+        statusText.textContent = "Failed to submit prompt: " + err.message;
+        generateBtn.disabled = false;
+        stopBtn.disabled = true;
+      }
+    }
+
+    async function stopGeneration() {
+      await fetch("/comfy/interrupt", { method: "POST" });
+      stopTimer(false);
+      statusBadge.textContent = "STOPPED";
+      statusText.textContent = "Generation interrupted by user";
+      generateBtn.disabled = false;
+      stopBtn.disabled = true;
+    }
+
+    generateBtn.addEventListener("click", queueGeneration);
+    stopBtn.addEventListener("click", stopGeneration);
+
+    async function refreshHistory() {
+      try {
+        const res = await fetch("/comfy/history");
+        const hist = await res.json();
+        const entries = Object.entries(hist).reverse();
+        const strip = document.getElementById("historyStrip");
+        strip.innerHTML = "";
+
+        entries.slice(0, 8).forEach(([pid, item], idx) => {
+          const outputs = item.outputs || {};
+          const imgOut = outputs["114"] && outputs["114"].images && outputs["114"].images[0];
+          const vidOut = outputs["212"] && outputs["212"].images && outputs["212"].images[0];
+          if (!imgOut && !vidOut) return;
+
+          // Auto-populate the main asset cards on initial page load from the most recent completed run
+          if (idx === 0 && !runStartTime) {
+            const msgs = (item.status && item.status.messages) || [];
+            let durText = "Previous run";
+            const tStart = msgs.find(m => m[0] === "execution_start")?.[1]?.timestamp;
+            const tEnd = msgs.find(m => m[0] === "execution_success")?.[1]?.timestamp;
+            if (tStart && tEnd) {
+              durText = `Total run: ${((tEnd - tStart) / 1000).toFixed(1)}s`;
+              totalTimeEl.textContent = ((tEnd - tStart) / 1000).toFixed(1) + "s";
+            }
+            if (imgOut) showImageAsset(imgOut.filename, imgOut.subfolder, imgOut.type, durText);
+            if (vidOut) showVideoAsset(vidOut.filename, vidOut.subfolder, vidOut.type, durText);
+          }
+
+          const preview = vidOut || imgOut;
+          const url = `/comfy/view?filename=${encodeURIComponent(preview.filename)}&subfolder=${encodeURIComponent(preview.subfolder || "")}&type=${encodeURIComponent(preview.type || "output")}`;
+          const card = document.createElement("div");
+          card.className = "history-thumb";
+          card.innerHTML = `
+            <img src="${url}" alt="${preview.filename}" />
+            <div class="history-thumb-caption">${preview.filename}</div>
+          `;
+          card.addEventListener("click", () => {
+            if (imgOut) showImageAsset(imgOut.filename, imgOut.subfolder, imgOut.type, "Loaded from history");
+            if (vidOut) showVideoAsset(vidOut.filename, vidOut.subfolder, vidOut.type, "Loaded from history");
+          });
+          strip.appendChild(card);
+        });
+      } catch (e) {
+        // Ignore if history empty
+      }
+    }
+
+    async function pollTelemetry() {
+      try {
+        const res = await fetch("/api/telemetry");
+        const t = await res.json();
+        document.getElementById("hostInfo").textContent = `${t.hostname} • ${t.gpu_name} (${t.arch})`;
+        document.getElementById("gpuUtil").textContent = `${t.gpu_util}%`;
+        document.getElementById("gpuTemp").textContent = `${t.gpu_temp}°C`;
+        if (t.vram_used_mib !== null && t.vram_total_mib !== null) {
+          document.getElementById("memUsage").textContent = `${(t.vram_used_mib / 1024).toFixed(1)} / ${(t.vram_total_mib / 1024).toFixed(1)} GiB VRAM`;
+        } else {
+          document.getElementById("memUsage").textContent = `${t.mem_used_gib} / ${t.mem_total_gib} GiB UMA`;
+        }
+      } catch {
+        // Ignore transient errors
+      }
+    }
+
+    loadTemplates();
+    connectWebSocket();
+    refreshHistory();
+    pollTelemetry();
+    setInterval(pollTelemetry, 2000);
+  </script>
+</body>
+</html>

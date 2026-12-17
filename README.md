@@ -168,9 +168,23 @@ GPU_DEVICE=1 PORT=8188 bash assets/scripts/launch-comfyui.sh
 
 ---
 
-## Step 5. Run the Workflows (UI or REST API)
+## Step 5. Launch the Web Studio UI (`:8080`) or Use ComfyUI Directly (`:8188`)
 
-### In the ComfyUI Web Interface (`http://<host>:8188`)
+### Option A: Clean Web Studio UI (`http://<host>:8080`)
+The repository includes a zero-dependency Web Studio UI (`ui/server.py` + `ui/index.html`) designed for interactive demos and side-by-side comparison. It features:
+* **ComfyUI Pipeline Template Selector** (`480p` and `720p` LightX2V templates)
+* **Stage 1: Keyframe Image Prompt (`FLUX.1-dev`)** & **Stage 2: Video Motion & Camera Prompt (`Wan 2.1 I2V`)**
+* **5-Stage Live Visual Workflow Tracker** with real-time WebSocket sampler step progress and split timers (`Stage 1 FLUX` vs. `Stage 2 Wan Video` vs. `Total Elapsed`)
+* **Side-by-Side Generated Assets** (Stage 1 keyframe PNG appears immediately upon FLUX completion while Stage 2 animates the video alongside it)
+* **Live Hardware Telemetry Header** (GPU utilization, temperature, and VRAM / UMA memory usage)
+
+Launch the Studio UI in the foreground (or run it as a background service):
+```bash
+bash assets/scripts/launch-ui.sh
+```
+Then open **`http://<host>:8080`** in your browser.
+
+### Option B: Standard ComfyUI Node Graph Interface (`http://<host>:8188`)
 1. Open **`http://<host>:8188`** in your browser.
 2. Open the **Workflows** sidebar on the left (`folder` icon).
 3. Load either:
