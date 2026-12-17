@@ -178,9 +178,13 @@ The repository includes a zero-dependency Web Studio UI (`ui/server.py` + `ui/in
 * **Side-by-Side Generated Assets** (Stage 1 keyframe PNG appears immediately upon FLUX completion while Stage 2 animates the video alongside it)
 * **Live Hardware Telemetry Header** (GPU utilization, temperature, and VRAM / UMA memory usage)
 
-Launch the Studio UI in the foreground (or run it as a background service):
+Launch the Studio UI in the foreground (or manage both services together with `studioctl.sh`):
 ```bash
-bash assets/scripts/launch-ui.sh
+# Start, stop, restart, or check status of both ComfyUI (:8188) and Studio UI (:8080)
+bash studioctl.sh start
+bash studioctl.sh status
+bash studioctl.sh restart
+bash studioctl.sh stop
 ```
 Then open **`http://<host>:8080`** in your browser.
 
