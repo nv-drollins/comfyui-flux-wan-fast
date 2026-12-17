@@ -24,7 +24,10 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 WORKFLOW_API_DIR = ROOT_DIR / "assets" / "workflow_api"
-UI_HTML_PATH = Path(__file__).resolve().parent / "index.html"
+UI_DIR = Path(__file__).resolve().parent
+UI_HTML_PATH = UI_DIR / "index.html"
+FAVICON_PATH = UI_DIR / "favicon.ico"
+LOGO_PATH = UI_DIR / "nvidia-logo.png"
 
 COMFY_HOST = os.environ.get("COMFY_HOST", "127.0.0.1")
 COMFY_PORT = int(os.environ.get("COMFY_PORT", "8188"))
@@ -249,6 +252,26 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(html)
+            return
+
+        if self.path.startswith("/favicon.ico"):
+            ico = FAVICON_PATH.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/x-icon")
+            self.send_header("Content-Length", str(len(ico)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(ico)
+            return
+
+        if self.path.startswith("/nvidia-logo.png"):
+            png = LOGO_PATH.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(png)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(png)
             return
 
         if self.path == "/api/templates":

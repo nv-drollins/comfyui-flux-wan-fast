@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NVIDIA FLUX.1 → Wan 2.1 Video Generation Studio</title>
+  <link rel="icon" href="/favicon.ico" sizes="48x48" type="image/x-icon" />
   <style>
     :root {
       --bg-base: #0b0e13;
@@ -51,18 +52,19 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
 
-    .brand-badge {
-      background: var(--accent);
-      color: #000;
-      font-weight: 800;
-      font-size: 12px;
-      letter-spacing: 0.06em;
-      padding: 4px 8px;
-      border-radius: 4px;
-      text-transform: uppercase;
+    .brand-logo {
+      height: 24px;
+      width: auto;
+      display: block;
+    }
+
+    .brand-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
     }
 
     .brand h1 {
@@ -578,7 +580,8 @@
   <!-- Top Bar with Live Hardware Telemetry -->
   <header>
     <div class="brand">
-      <span class="brand-badge">NVIDIA</span>
+      <img src="/nvidia-logo.png" alt="NVIDIA" class="brand-logo" />
+      <span class="brand-divider"></span>
       <h1>FLUX.1 → Wan 2.1 Video Generation Studio</h1>
     </div>
     <div class="telemetry-bar">
@@ -629,7 +632,7 @@
       <div class="field-group">
         <div class="field-label-row">
           <label for="imagePrompt">Stage 1: Keyframe Image Prompt (FLUX.1-dev)</label>
-          <span class="field-hint">Node 104 • Visual composition & style</span>
+          <span class="field-hint">Visual composition & style</span>
         </div>
         <textarea id="imagePrompt" placeholder="Describe the starting still image in detail (subject, lighting, camera angle, atmosphere)..."></textarea>
       </div>
@@ -638,7 +641,7 @@
       <div class="field-group">
         <div class="field-label-row">
           <label for="videoPrompt">Stage 2: Video Motion & Camera Prompt (Wan 2.1 I2V)</label>
-          <span class="field-hint">Node 205 • Subject movement & camera action</span>
+          <span class="field-hint">Subject movement & camera action</span>
         </div>
         <textarea id="videoPrompt" placeholder="Describe how the scene animates (gentle waves, camera pan, wind in hair, shifting light)..."></textarea>
       </div>
