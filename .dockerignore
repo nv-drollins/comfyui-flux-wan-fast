@@ -1,0 +1,10 @@
+.git
+models
+output
+input
+user
+.env
+.env.*
+*.safetensors
+*.tmp
+*.log

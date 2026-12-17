@@ -1,6 +1,6 @@
 # Fast FLUX.1-dev → Wan 2.1 I2V Video Generation in ComfyUI (`x86_64` & `ARM64` DGX Spark)
 
-End-to-end **Text → Still Image (FLUX.1-dev) → Animated Video (Wan 2.1 I2V 14B)** pipeline for ComfyUI, accelerated ~10× locally using **FP8 (`fp8_e4m3fn_fast`)** and the **LightX2V 4-Step CFG/Step Distillation LoRA**.
+End-to-end **Text → Still Image (FLUX.1-dev) → Animated Video (Wan 2.1 I2V 14B)** pipeline for ComfyUI, accelerated locally using **FP8 (`fp8_e4m3fn_fast`)** and the **LightX2V 4-Step CFG/Step Distillation LoRA**.
 
 Built on `nvcr.io/nvidia/pytorch:26.02-py3` (`linux/amd64` and `linux/arm64`) so the exact same Dockerfile, scripts, and workflow JSONs run on both:
 * **x86_64 Workstations / Servers:** NVIDIA RTX PRO 6000 Blackwell (96 GB GDDR7)
@@ -8,7 +8,7 @@ Built on `nvcr.io/nvidia/pytorch:26.02-py3` (`linux/amd64` and `linux/arm64`) so
 
 ---
 
-## Why This Pipeline Is 10× Faster Than Stock Wan 2.1 I2V
+## Why Four-Step Distillation Is Faster
 
 The standard DGX Spark ComfyUI playbook runs `wan2.1_i2v_720p_14B_bf16` in BF16 for **20 steps at `CFG = 6.0`**. Because `CFG > 1.0` runs both a positive and negative pass on every step, that requires **40 full passes** of the 14B parameter video transformer (~21 minutes on RTX PRO 6000 Blackwell, or ~63 minutes on DGX Spark).
 
@@ -16,12 +16,32 @@ This repository applies three local optimizations to the Wan 2.1 stage:
 1. **LightX2V 4-Step Step + CFG Distillation LoRA (`Wan21_I2V_14B_lightx2v_cfg_step_distill_lora_rank64.safetensors`):**
    * Drops sampling from **20 steps → 4 steps** (`euler` / `simple`, `ModelSamplingSD3 shift = 5.0`).
    * Drops **`CFG` from `6.0` → `1.0`** (eliminates the negative-prompt pass completely, cutting per-step compute in half).
-   * Total 14B transformer passes drop from **40 passes → 4 passes** (a **10× reduction in compute**).
+   * Total 14B transformer passes drop from **40 passes → 4 passes** (10× fewer model evaluations, not a guaranteed 10× end-to-end speedup).
 2. **Hardware FP8 Weights (`weight_dtype: fp8_e4m3fn_fast`):**
    * Cuts Wan 2.1 14B model memory in half (**31.2 GB → 15.6 GB**) and uses native Blackwell FP8 Tensor Cores.
 3. **Included 480p (`832×480`) & 720p (`1280×720`) Workflows:**
-   * **`flux-to-wan-fast-480p.json`** (`832×480`, 81 frames @ 16fps = 5s clip): **~30 seconds** end-to-end on RTX PRO 6000 Blackwell.
-   * **`flux-to-wan-fast-720p.json`** (`1280×720`, 81 frames @ 16fps = 5s clip): **~90 seconds** end-to-end on RTX PRO 6000 Blackwell.
+   * **`flux-to-wan-fast-480p.json`** (`832×480`, 81 frames @ 16fps = 5s clip): User-tested successfully on RTX PRO 6000 Blackwell; controlled timing not yet recorded.
+   * **`flux-to-wan-fast-720p.json`** (`1280×720`, 81 frames @ 16fps = 5s clip): Higher quality/resolution option; runtime depends on hardware and configuration.
+
+---
+
+## Quick Start (One-Command Install)
+
+On a freshly imaged **DGX Spark (`aarch64`)** or **Ubuntu 24.04 Workstation (`x86_64`)**, you can run the top-level `install.sh` script. Host setup is explicit and separate from downloading/building. It requires sudo when configuring Docker/toolkit and may restart Docker (interrupting existing containers). Docker group membership grants root-equivalent access. The installer does not install GPU drivers: confirm `nvidia-smi` works first. Allow at least 150 GB free disk for weights, build layers, and outputs.
+
+```bash
+git clone https://github.com/nv-drollins/comfyui-flux-wan-fast.git
+cd comfyui-flux-wan-fast
+bash install.sh --setup-host
+# Log out completely and log back in if group membership changed.
+cd ~/comfyui-flux-wan-fast
+bash install.sh --check
+bash install.sh
+```
+
+Or follow the manual step-by-step instructions below.
+
+The 480p fast workflow is user-validated on x86. The new standalone installer/build has not yet been exercised through a complete fresh ARM64 reinstall. Start with 480p on Spark; do not assume workstation timings. This repository excludes cloud/VPN integrations and character LoRAs; LightX2V is the acceleration LoRA and remains required.
 
 ---
 
@@ -83,9 +103,13 @@ docker build -t comfyui-flux-wan-fast:latest -f assets/Dockerfile .
 
 ---
 
-## Step 3. Download & Verify Models (~64 GB Total)
+## Step 3. Accept Model Terms & Download Models (~71 GiB Total)
 
-The download script fetches all required weights into `./models/` and validates every `.safetensors` header byte-for-byte so truncated downloads fail fast:
+> **⚠️ Important — Hugging Face Model Terms & `HF_TOKEN`:**
+> 1. **Accept Model Terms:** `FLUX.1-dev` is governed by the [FLUX.1 \[dev\] Non-Commercial License](https://huggingface.co/black-forest-labs/FLUX.1-dev). Make sure you have logged into Hugging Face and accepted the terms and conditions for [black-forest-labs/FLUX.1-dev](https://huggingface.co/black-forest-labs/FLUX.1-dev).
+> 2. **Provide `HF_TOKEN`:** Authentication grants access to approved gated repositories and can improve rate limits; faster transfers are not guaranteed. Generate a Read token at [https://huggingface.co/settings/tokens](https://huggingface.co/settings/tokens) and either export `HF_TOKEN="hf_..."` beforehand or enter it when `download-models.sh` prompts you interactively.
+
+The download script fetches all required weights into `./models/` and checks every `.safetensors` header and expected file length (not a cryptographic integrity check) so truncated downloads fail fast:
 
 | Component | File | Size | Subdirectory |
 | :--- | :--- | :--- | :--- |
@@ -101,7 +125,8 @@ The download script fetches all required weights into `./models/` and validates 
 Run the downloader (optionally set `HF_TOKEN` for faster Hugging Face Hub speeds):
 
 ```bash
-export HF_TOKEN="hf_..."   # Optional but recommended for faster downloads
+read -r -s -p "HF read token: " HF_TOKEN; echo
+export HF_TOKEN  # Required for gated FLUX files; not written by our scripts
 bash assets/scripts/download-models.sh
 ```
 
@@ -120,14 +145,16 @@ GPU_DEVICE=1 PORT=8188 bash assets/scripts/launch-comfyui.sh
 ```
 
 ### Option B: Explicit `docker run` Command
-* **On DGX Spark (`aarch64` Unified Memory):** Flush the Linux page cache first so the GPU allocator has contiguous unified memory:
+* **On DGX Spark (`aarch64` Unified Memory):** Optionally drop clean page cache under memory pressure. This does not guarantee contiguous GPU allocations; the launcher only does it with `DROP_CACHES=1`:
   ```bash
   sudo sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'
   ```
 * **Start the container:**
   ```bash
+  mkdir -p models output input user/default/workflows
+  cp -n assets/workflows/*.json user/default/workflows/
   docker run -d \
-    --name comfyui \
+    --name comfyui-flux-wan-fast \
     --gpus '"device=0"' \
     --ipc host \
     --ulimit memlock=-1 \
@@ -135,7 +162,7 @@ GPU_DEVICE=1 PORT=8188 bash assets/scripts/launch-comfyui.sh
     -v "$(pwd)/models:/opt/ComfyUI/models" \
     -v "$(pwd)/output:/opt/ComfyUI/output" \
     -v "$(pwd)/input:/opt/ComfyUI/input" \
-    -v "$(pwd)/assets/workflows:/opt/ComfyUI/user/default/workflows" \
+    -v "$(pwd)/user:/opt/ComfyUI/user" \
     comfyui-flux-wan-fast:latest
   ```
 

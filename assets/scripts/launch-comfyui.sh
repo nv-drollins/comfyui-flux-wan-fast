@@ -10,9 +10,18 @@ cd "$ROOT_DIR"
 GPU_DEVICE="${GPU_DEVICE:-0}"
 PORT="${PORT:-8188}"
 IMAGE_NAME="${IMAGE_NAME:-comfyui-flux-wan-fast:latest}"
-CONTAINER_NAME="${CONTAINER_NAME:-comfyui}"
+CONTAINER_NAME="${CONTAINER_NAME:-comfyui-flux-wan-fast}"
+MODELS_DIR="${MODELS_DIR:-${ROOT_DIR}/models}"
 
-mkdir -p models output input
+if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
+  echo "Container $CONTAINER_NAME exists. Start it with docker start, or remove it explicitly before recreating."
+  exit 1
+fi
+mkdir -p "$MODELS_DIR" "${ROOT_DIR}/output" "${ROOT_DIR}/input" "${ROOT_DIR}/user/default/workflows"
+for workflow in "${ROOT_DIR}"/assets/workflows/*.json; do
+  dest="${ROOT_DIR}/user/default/workflows/$(basename "$workflow")"
+  [[ -e "$dest" ]] || cp "$workflow" "$dest"
+done
 
 if ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
   echo "==> Building Docker image ${IMAGE_NAME} ..."
@@ -21,12 +30,12 @@ fi
 
 # On unified-memory ARM64 platforms (DGX Spark / GB10), flush clean page cache before starting
 ARCH="$(uname -m)"
-if [ "$ARCH" = "aarch64" ]; then
+if [[ "$ARCH" == "aarch64" && "${DROP_CACHES:-0}" == 1 ]]; then
   echo "==> Detected ARM64 (DGX Spark / Grace): flushing Linux page cache to maximize unified memory..."
   sudo sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches' || true
 fi
 
-docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
+
 
 echo "==> Starting container ${CONTAINER_NAME} on GPU ${GPU_DEVICE}, port ${PORT} ..."
 docker run -d \
@@ -35,15 +44,15 @@ docker run -d \
   --ipc host \
   --ulimit memlock=-1 \
   -p "${PORT}:8188" \
-  -v "${ROOT_DIR}/models:/opt/ComfyUI/models" \
+  -v "${MODELS_DIR}:/opt/ComfyUI/models" \
   -v "${ROOT_DIR}/output:/opt/ComfyUI/output" \
   -v "${ROOT_DIR}/input:/opt/ComfyUI/input" \
-  -v "${ROOT_DIR}/assets/workflows:/opt/ComfyUI/user/default/workflows" \
+  -v "${ROOT_DIR}/user:/opt/ComfyUI/user" \
   "$IMAGE_NAME"
 
 echo "==> Waiting for ComfyUI on http://127.0.0.1:${PORT} ..."
 for i in {1..30}; do
-  if curl -sI "http://127.0.0.1:${PORT}" | grep -q "200 OK"; then
+  if curl --connect-timeout 2 --max-time 5 -sI "http://127.0.0.1:${PORT}" | grep -q "200 OK"; then
     echo "==> ComfyUI is READY at http://$(hostname -I | awk '{print $1}'):${PORT}"
     exit 0
   fi

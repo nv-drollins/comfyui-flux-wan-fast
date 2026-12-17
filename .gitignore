@@ -9,3 +9,8 @@ input/
 *.png
 .DS_Store
 __pycache__/
+user/
+.env
+.env.*
+*.tmp
+*.log
